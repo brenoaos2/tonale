@@ -153,3 +153,7 @@ Antes de usar os botões de desligar e reiniciar, salve seu trabalho.
 ## Créditos
 
 Fonte [Inter](https://rsms.me/inter/) (licença em `app/assets/fonts/LICENSE`).
+
+## Licença
+
+[MIT](LICENSE): pode usar, modificar e distribuir, mantendo o aviso de autoria.
