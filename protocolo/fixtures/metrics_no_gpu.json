@@ -1,0 +1,1 @@
+{"t":"metrics","ts":1765600001000,"cpu":{"usage":12,"perCore":[12,12],"tempC":null},"ram":{"usedB":4294967296,"totalB":17179869184},"disk":{"readBps":0,"writeBps":0},"net":{"rxBps":0,"txBps":0}}

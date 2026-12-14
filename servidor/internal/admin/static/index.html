@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tonale - Administração</title>
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <img src="/icon.svg" alt="" width="40" height="40">
+  <h1>Tonale</h1>
+  <p id="status" role="status"></p>
+  <nav><a href="/painel.html">Painel</a><a href="/painel.html#deck">Stream deck</a></nav>
+</header>
+<main>
+<ul id="alerts" role="alert"></ul>
+<section id="login" hidden>
+  <h2>Sessão necessária</h2>
+  <p>Abra esta página com o comando <code>painel-pc open</code>.</p>
+</section>
+<div id="app" hidden>
+<section id="pending" class="wide">
+  <h2>Aprovações pendentes</h2>
+  <ul id="approvals"></ul>
+</section>
+<section>
+  <h2>Parear um celular</h2>
+  <p>Aponte a câmera do app para o QR. Cada novo QR invalida o anterior.</p>
+  <label>Rede do computador
+    <select id="iface"></select>
+  </label>
+  <div class="qrbox"><img id="qr" alt="QR de pareamento" width="360" height="360"></div>
+  <p id="qrinfo"></p>
+  <button id="newqr" type="button">Novo QR</button>
+</section>
+<section>
+  <h2>Aparelhos pareados</h2>
+  <ul id="devices"></ul>
+</section>
+<section>
+  <h2>Comando livre</h2>
+  <p>Permite que um aparelho pareado peça para executar um comando no computador. Cada pedido ainda precisa de aprovação.</p>
+  <label class="switch"><input type="checkbox" id="free"> Comando livre ligado</label>
+</section>
+<section>
+  <h2>App no celular</h2>
+  <button id="apk" type="button">Baixar APK para o celular</button>
+  <p id="apkinfo"></p>
+  <div class="qrbox"><img id="apkqr" alt="QR do download do APK" width="320" height="320" hidden></div>
+</section>
+</div>
+</main>
+<script src="/app.js"></script>
+</body>
+</html>

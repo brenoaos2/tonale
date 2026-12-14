@@ -1,0 +1,1 @@
+{"t":"states","full":true,"map":{"btn-1":{"active":true,"value":50,"approval":"ok"},"btn-2":{"active":false,"approval":"pending"},"btn-3":{"active":false,"approval":"ok","unavailable":true}}}

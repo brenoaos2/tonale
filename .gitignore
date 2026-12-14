@@ -1,0 +1,28 @@
+*.jks
+*.keystore
+key.properties
+
+# Go
+servidor/bin/
+*.exe
+*.test
+*.out
+# Flutter
+app/.dart_tool/
+app/build/
+app/.flutter-plugins*
+app/.packages
+app/pubspec.lock.bak
+.env
+
+# Build do servidor
+dist/
+
+# Certificados de teste, gerados na hora
+app/test/fixtures/*.key
+app/test/fixtures/*.pem
+app/test/fixtures/server.fp
+
+# Medição local
+docs/medicao.md
+app/test/fixtures/.lock
