@@ -20,11 +20,15 @@ class DeckLayoutState {
     this.layouts = const {},
     this.pages = const [screenDeck],
     this.editing = false,
+    this.names = const {},
   });
 
   final Map<(String, Orient), List<GridItem>> layouts;
   final List<String> pages;
   final bool editing;
+
+  /// Nomes das páginas renomeadas (id -> nome).
+  final Map<String, String> names;
 
   List<GridItem>? of(Orient o, [String page = screenDeck]) =>
       layouts[(page, o)];
@@ -44,10 +48,12 @@ class DeckLayoutState {
     Map<(String, Orient), List<GridItem>>? layouts,
     List<String>? pages,
     bool? editing,
+    Map<String, String>? names,
   }) => DeckLayoutState(
     layouts: layouts ?? this.layouts,
     pages: pages ?? this.pages,
     editing: editing ?? this.editing,
+    names: names ?? this.names,
   );
 }
 
@@ -66,7 +72,8 @@ class DeckController extends Notifier<DeckLayoutState> {
 
   Future<void> _loadPages() async {
     final pages = await _store.loadDeckPages();
-    state = state.copy(pages: pages);
+    final names = await _store.loadDeckNames();
+    state = state.copy(pages: pages, names: names);
   }
 
   Future<void> ensureLoaded(Orient o, [String page = screenDeck]) async {
@@ -98,13 +105,26 @@ class DeckController extends Notifier<DeckLayoutState> {
     return pages.length - 1;
   }
 
+  /// Dá nome à página; vazio volta a mostrar só o número.
+  Future<void> renamePage(String page, String name) async {
+    if (!state.pages.contains(page)) return;
+    final names = {...state.names};
+    final clean = name.trim();
+    clean.isEmpty ? names.remove(page) : names[page] = clean;
+    state = state.copy(names: names);
+    await _store.saveDeckNames(names);
+  }
+
   /// Apaga a página e os botões dela; a primeira nunca é apagada.
   Future<void> removePage(String page) async {
     if (page == screenDeck || !state.pages.contains(page)) return;
     state = state.copy(
       pages: [...state.pages]..remove(page),
       layouts: {...state.layouts}..removeWhere((k, _) => k.$1 == page),
+      // O ID é reaproveitado: sem isto a página nova herdaria o nome.
+      names: {...state.names}..remove(page),
     );
+    await _store.saveDeckNames(state.names);
     await _store.saveDeckPages(state.pages);
     await _store.delete(page);
   }

@@ -220,14 +220,7 @@ class _DeckPageState extends ConsumerState<DeckPage> {
     padding: const EdgeInsets.symmetric(horizontal: 8),
     child: Row(
       children: [
-        Expanded(
-          child: Text(
-            _title(st),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: kDeckMinFont),
-          ),
-        ),
+        Expanded(child: _heading(st)),
         if (st.editing && st.pages.length > 1) ...[
           _pageButton(
             Icons.chevron_left,
@@ -245,12 +238,52 @@ class _DeckPageState extends ConsumerState<DeckPage> {
     ),
   );
 
+  /// Em edição, tocar no título renomeia a página.
+  Widget _heading(DeckLayoutState st) {
+    final text = Text(
+      _title(st),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: const TextStyle(fontSize: kDeckMinFont),
+    );
+    if (!st.editing) return text;
+    return Tooltip(
+      message: 'Renomear página',
+      child: InkWell(
+        onTap: () => unawaited(_renamePage()),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: kDeckMinTouch),
+          child: Row(
+            children: [
+              const Icon(Icons.drive_file_rename_outline),
+              const SizedBox(width: 8),
+              Expanded(child: text),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _renamePage() async {
+    final current = ref.read(deckControllerProvider).names[widget.page] ?? '';
+    final name = await showDialog<String>(
+      context: context,
+      builder: (_) => _NameDialog(current),
+    );
+    if (name != null && mounted) await _ctl.renamePage(widget.page, name);
+  }
+
   String _title(DeckLayoutState st) {
     final n = st.pages.length;
     final at = st.pages.indexOf(widget.page) + 1;
-    final where = n > 1 ? 'Página $at de $n' : '';
+    final name = st.names[widget.page];
+    final count = n > 1 ? '$at de $n' : '';
+    final where = name == null
+        ? (n > 1 ? 'Página $count' : '')
+        : (n > 1 ? '$name · $count' : name);
     if (!st.editing) return where;
-    return n > 1 ? 'Editando: $where' : 'Editando: segure e arraste um botão';
+    return 'Editando: ${where.isEmpty ? 'toque para nomear' : where}';
   }
 
   Widget _editButton() => TextButton.icon(
@@ -302,4 +335,45 @@ class _DeckPageState extends ConsumerState<DeckPage> {
           child: const Text('Concluir'),
         ),
       ];
+}
+
+class _NameDialog extends StatefulWidget {
+  const _NameDialog(this.initial);
+  final String initial;
+
+  @override
+  State<_NameDialog> createState() => _NameDialogState();
+}
+
+class _NameDialogState extends State<_NameDialog> {
+  late final _text = TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  void _save() => Navigator.of(context).pop(_text.text);
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Nome da página'),
+    scrollable: true,
+    content: TextField(
+      controller: _text,
+      autofocus: true,
+      maxLength: 24,
+      textCapitalization: TextCapitalization.sentences,
+      decoration: const InputDecoration(hintText: 'Vazio volta ao número'),
+      onSubmitted: (_) => _save(),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.of(context).pop(),
+        child: const Text('Cancelar'),
+      ),
+      FilledButton(onPressed: _save, child: const Text('Salvar')),
+    ],
+  );
 }

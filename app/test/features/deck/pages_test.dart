@@ -96,6 +96,32 @@ void main() {
     expect(await LayoutStore().loadDeckPages(), ['deck']);
   });
 
+  testWidgets('renomear a página pelo título, e excluir esquece o nome', (
+    tester,
+  ) async {
+    await seed();
+    final c = await _pumpShell(tester);
+    await _swipe(tester, -400);
+    await tester.tap(find.text('Editar'));
+    await _settle(tester);
+    await tester.tap(find.byTooltip('Nova página'));
+    await _settle(tester);
+    await tester.tap(find.byTooltip('Renomear página'));
+    await _settle(tester);
+    await tester.enterText(find.byType(TextField), '  Trabalho ');
+    await tester.tap(find.text('Salvar'));
+    await _settle(tester);
+    expect(find.text('Editando: Trabalho · 2 de 2'), findsOneWidget);
+    expect(await LayoutStore().loadDeckNames(), {'deck.p2': 'Trabalho'});
+
+    await tester.tap(find.byTooltip('Excluir página'));
+    await _settle(tester);
+    await tester.tap(find.text('Excluir'));
+    await _settle(tester);
+    expect(await LayoutStore().loadDeckNames(), isEmpty);
+    expect(c.read(deckControllerProvider).names, isEmpty);
+  });
+
   testWidgets('pages can be reordered and the order is kept', (tester) async {
     await seed();
     final c = await _pumpShell(tester);

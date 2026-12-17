@@ -44,6 +44,28 @@ class LayoutStore {
     await prefs.setStringList(_pagesKey, pages);
   }
 
+  static const _namesKey = 'layout.v1.deck.names';
+
+  /// Nomes dados às páginas do deck (id -> nome); sem entrada = sem nome.
+  Future<Map<String, String>> loadDeckNames() async {
+    final prefs = await SharedPreferences.getInstance();
+    try {
+      final raw = jsonDecode(prefs.getString(_namesKey) ?? '{}');
+      return {
+        if (raw is Map)
+          for (final e in raw.entries)
+            if (e.value is String) '${e.key}': e.value as String,
+      };
+    } on FormatException {
+      return {};
+    }
+  }
+
+  Future<void> saveDeckNames(Map<String, String> names) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_namesKey, jsonEncode(names));
+  }
+
   Future<void> delete(String screen) async {
     _checkScreen(screen);
     final prefs = await SharedPreferences.getInstance();
