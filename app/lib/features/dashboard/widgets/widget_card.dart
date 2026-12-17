@@ -10,6 +10,7 @@ class WidgetCard extends StatelessWidget {
     required this.title,
     required this.child,
     this.alert,
+    this.action,
   });
 
   /// Cor da borda quando o cartão pede atenção.
@@ -17,6 +18,9 @@ class WidgetCard extends StatelessWidget {
 
   final String title;
   final Widget child;
+
+  /// Ícone pequeno no canto superior direito, ao lado do título.
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -35,15 +39,22 @@ class WidgetCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              title.toUpperCase(),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: kMinFontSize,
-                letterSpacing: 0.6,
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
-              ),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    title.toUpperCase(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: kMinFontSize,
+                      letterSpacing: 0.6,
+                      color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
+                    ),
+                  ),
+                ),
+                ?action,
+              ],
             ),
             Expanded(child: child),
           ],

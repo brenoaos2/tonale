@@ -96,49 +96,71 @@ final speedTestProvider = NotifierProvider.autoDispose<SpeedTest, SpeedState>(
   SpeedTest.new,
 );
 
-/// Widget "Internet": mede a cada [speedEvery] ou ao tocar no botão.
+/// Widget "Internet": mede a cada [speedEvery] ou ao tocar nele.
 class SpeedTestWidget extends ConsumerWidget {
   const SpeedTestWidget({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(speedTestProvider);
-    return WidgetCard(
-      title: 'Internet',
-      child: Row(
-        children: [
-          Expanded(child: FittedBox(child: _values(state))),
-          const SizedBox(width: 8),
-          FilledButton(
-            onPressed: state.running
-                ? null
-                : ref.read(speedTestProvider.notifier).run,
-            child: Text(state.running ? 'Medindo…' : 'Testar'),
-          ),
-        ],
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: ref.read(speedTestProvider.notifier).run,
+      child: WidgetCard(
+        title: 'Internet',
+        action: Icon(
+          state.running ? Icons.hourglass_top : Icons.refresh,
+          size: kMinFontSize + 6,
+          semanticLabel: state.running ? 'Medindo' : 'Testar agora',
+        ),
+        child: LayoutBuilder(builder: (_, box) => _body(state, box)),
       ),
     );
   }
 
-  Widget _values(SpeedState state) {
+  Widget _body(SpeedState state, BoxConstraints box) {
     final r = state.result;
-    String mbps(double v) => v.toStringAsFixed(v < 100 ? 1 : 0);
+    String mbps(double? v) =>
+        v == null ? '—' : v.toStringAsFixed(v < 100 ? 1 : 0);
     String two(int n) => n.toString().padLeft(2, '0');
-    final note = state.failed
-        ? 'O teste falhou'
+    // No cartão estreito só cabe o horário; o ping fica para o largo.
+    final ping = r == null || box.maxWidth < 240
+        ? ''
+        : 'ping ${r.pingMs} ms · ';
+    final note = state.running
+        ? 'medindo…'
+        : state.failed
+        ? 'o teste falhou'
         : r == null
-        ? 'Toque em Testar'
-        : 'ping ${r.pingMs} ms · ${two(r.at.hour)}:${two(r.at.minute)}';
+        ? 'toque para medir'
+        : '$ping${two(r.at.hour)}:${two(r.at.minute)}';
+    final down = '↓ ${mbps(r?.downMbps)}';
+    final up = '↑ ${mbps(r?.upMbps)}';
+    // Cartão largo: lado a lado; estreito: um embaixo do outro.
+    final wide = box.maxWidth > box.maxHeight * 2.6;
     return Column(
-      mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          r == null
-              ? '↓ —   ↑ —'
-              : '↓ ${mbps(r.downMbps)}   ↑ ${mbps(r.upMbps)}',
-          style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w600),
+        Expanded(
+          child: SizedBox(
+            width: double.infinity,
+            child: FittedBox(
+              child: Text(
+                wide ? '$down   $up' : '$down\n$up',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w600,
+                  height: 1.1,
+                ),
+              ),
+            ),
+          ),
         ),
-        Text('Mb/s · $note', style: const TextStyle(fontSize: kMinFontSize)),
+        Text(
+          'Mb/s · $note',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: kMinFontSize),
+        ),
       ],
     );
   }

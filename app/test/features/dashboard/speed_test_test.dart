@@ -43,7 +43,7 @@ void main() {
     });
     await t.pumpAndSettle();
     expect(calls, ['GET']);
-    await t.tap(find.text('Testar'));
+    await t.tap(find.byIcon(Icons.refresh));
     await t.pumpAndSettle();
     expect(calls, ['GET', 'POST']);
   });
@@ -54,6 +54,6 @@ void main() {
       throw Exception('sem internet');
     });
     await t.pumpAndSettle();
-    expect(find.text('Mb/s · O teste falhou'), findsOneWidget);
+    expect(find.text('Mb/s · o teste falhou'), findsOneWidget);
   });
 }
