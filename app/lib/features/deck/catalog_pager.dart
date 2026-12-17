@@ -7,10 +7,18 @@ import 'deck_api.dart';
 /// acento, sem caixa); o filtro por tipo é local, e páginas sem itens do tipo
 /// pedido avançam sozinhas. Respostas de buscas antigas são descartadas.
 class CatalogPager extends ChangeNotifier {
-  CatalogPager(this._api, {required this.kinds, this.pageSize = 50});
+  CatalogPager(
+    this._api, {
+    required this.kinds,
+    this.prefix = '',
+    this.pageSize = 50,
+  });
 
   final DeckApi _api;
   final Set<String> kinds;
+
+  /// Começo exigido do ID do item (vazio = qualquer um).
+  final String prefix;
   final int pageSize;
 
   final List<CatalogItem> items = [];
@@ -75,7 +83,9 @@ class CatalogPager extends ChangeNotifier {
     _total = r.total;
     // Página vazia com total maior: encerra para não repetir o pedido.
     _offset = r.items.isEmpty ? _total : r.offset + r.items.length;
-    final visible = r.items.where((i) => kinds.contains(i.kind)).toList();
+    final visible = r.items
+        .where((i) => kinds.contains(i.kind) && i.item.startsWith(prefix))
+        .toList();
     items.addAll(visible);
     return visible.length;
   }

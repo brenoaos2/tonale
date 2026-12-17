@@ -15,6 +15,7 @@
     <a href="#inicio">Início</a>
     <a href="#aparelhos">Aparelhos <em id="count"></em></a>
     <a href="#parear">Parear celular</a>
+    <a href="#atalhos">Atalhos salvos</a>
     <a href="#ajustes">Ajustes</a>
     <hr>
     <a href="/painel.html">Painel ↗</a>
@@ -57,6 +58,23 @@
         <small id="qrinfo"></small>
         <button id="newqr" type="button">Gerar novo código</button>
       </div>
+    </div>
+
+    <div class="view" id="v-atalhos" hidden>
+      <h2 class="title">Atalhos salvos</h2>
+      <p>O que você salvar aqui aparece no app, em <b>Novo botão → Salvos no PC</b>.</p>
+      <form id="preset" class="box stack">
+        <label>Nome do botão <input id="p-name" required maxlength="40"></label>
+        <label>Tipo <select id="p-kind">
+          <option value="hotkey">Combinação de teclas</option>
+          <option value="exec">Comando</option>
+          <option value="url">Endereço (site)</option>
+        </select></label>
+        <label><span id="p-label"></span> <textarea id="p-text" rows="3" required></textarea></label>
+        <small id="p-hint"></small>
+        <button type="submit">Salvar atalho</button>
+      </form>
+      <div class="box"><ul id="presets"></ul></div>
     </div>
 
     <div class="view" id="v-ajustes" hidden>

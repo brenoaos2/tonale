@@ -16,14 +16,28 @@ const String itemAppVolume = 'audio:appvolume';
 enum _Flow { catalog, appVolume, url, hotkey, exec }
 
 class _Category {
-  const _Category(this.title, this.hint, this.flow, [this.kinds = const {}]);
+  const _Category(
+    this.title,
+    this.hint,
+    this.flow, [
+    this.kinds = const {},
+    this.prefix = '',
+  ]);
   final String title;
   final String hint;
   final _Flow flow;
   final Set<String> kinds;
+  final String prefix;
 }
 
 const List<_Category> _categories = [
+  _Category(
+    'Salvos no PC',
+    'atalhos e comandos criados no computador',
+    _Flow.catalog,
+    {DeckKind.hotkey, DeckKind.exec, DeckKind.url},
+    'preset:',
+  ),
   _Category('Abrir aplicativo', 'catálogo do PC', _Flow.catalog,
       {DeckKind.app}),
   _Category('Volume e mudo', 'volume geral do PC', _Flow.catalog,
@@ -159,7 +173,11 @@ class _CatalogStepState extends ConsumerState<_CatalogStep> {
   @override
   void initState() {
     super.initState();
-    _pager = CatalogPager(ref.read(deckApiProvider), kinds: widget.category.kinds)
+    _pager = CatalogPager(
+      ref.read(deckApiProvider),
+      kinds: widget.category.kinds,
+      prefix: widget.category.prefix,
+    )
       ..addListener(() => setState(() {}));
     _scroll.addListener(_maybeMore);
     unawaited(_pager.search(''));

@@ -187,7 +187,47 @@
     img.hidden = false;
   }
 
-  const views = ["inicio", "aparelhos", "parear", "ajustes"];
+  const presetKinds = {
+    hotkey: ["Teclas", "Ex.: ctrl+shift+esc"],
+    exec: ["Comando", "Um item por linha: na primeira o programa (ex.: notepad.exe), nas seguintes os argumentos. Não use aspas."],
+    url: ["Endereço", "Ex.: https://exemplo.com"],
+  };
+
+  function presetHint() {
+    const [label, hint] = presetKinds[$("p-kind").value];
+    $("p-label").textContent = label;
+    $("p-hint").textContent = hint;
+  }
+
+  function presetRow(p) {
+    const li = el("li");
+    const info = el("span", undefined, "info");
+    const value = p.kind === "exec" ? JSON.parse(p.value).join(" · ") : p.value;
+    info.append(el("b", p.name), el("small", presetKinds[p.kind][0] + ": " + value));
+    li.append(info, button("Excluir", "danger", guard(async () => {
+      if (!window.confirm("Excluir " + p.name + "? Os botões criados com ele deixam de funcionar.")) return;
+      await api("DELETE", "/api/presets/" + encodeURIComponent(p.id));
+      await loadPresets();
+    })));
+    return li;
+  }
+
+  async function loadPresets() {
+    const list = await api("GET", "/api/presets");
+    const rows = list.map(presetRow);
+    if (!rows.length) rows.push(el("li", "Nenhum atalho salvo."));
+    $("presets").replaceChildren(...rows);
+  }
+
+  async function savePreset(event) {
+    event.preventDefault();
+    await api("POST", "/api/presets", { name: $("p-name").value, kind: $("p-kind").value, text: $("p-text").value });
+    $("preset").reset();
+    presetHint();
+    await loadPresets();
+  }
+
+  const views = ["inicio", "aparelhos", "parear", "atalhos", "ajustes"];
 
   function currentView() {
     const name = location.hash.slice(1);
@@ -201,6 +241,7 @@
     for (const a of document.querySelectorAll("aside nav a[href^='#']")) {
       a.setAttribute("aria-current", a.hash === "#" + cur ? "page" : "false");
     }
+    if (cur === "atalhos") await loadPresets();
     if (cur !== "parear") return;
     await loadInterfaces();
     await loadQR();
@@ -215,6 +256,9 @@
       await loadQR();
     }));
     window.addEventListener("hashchange", guard(show));
+    $("p-kind").addEventListener("change", presetHint);
+    $("preset").addEventListener("submit", guard(savePreset));
+    presetHint();
     await Promise.all([show(), loadDevices(), loadApprovals(), loadSummary()]);
     pollTimer = setInterval(poll, 3000);
   }

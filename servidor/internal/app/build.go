@@ -55,6 +55,11 @@ func buildActions(o Options) (*actions.Service, error) {
 	}
 	procs := &actions.CachedProcs{Inner: actions.GopsutilProcs{}}
 	svc := actions.NewService(reg, cat, executors(p, procs), appr)
+	presets, err := actions.OpenPresets(filepath.Join(o.DataDir, "presets.json"))
+	if err != nil {
+		return nil, err
+	}
+	svc.SetPresets(presets)
 	svc.SetRefresh(func() {
 		procs.Reset()
 		audio.Reset()

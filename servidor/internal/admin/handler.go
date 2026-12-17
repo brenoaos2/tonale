@@ -48,6 +48,7 @@ type Deps struct {
 	Metrics         Metrics                 // painel no navegador; nil = indisponível
 	Deck            Deck                    // stream deck no navegador; nil = vazio
 	Online          func(string) bool       // aparelho conectado agora; nil = nenhum
+	Presets         *actions.Presets        // atalhos salvos; nil = sem a tela
 }
 
 type handler struct {
@@ -79,6 +80,7 @@ func NewHandler(d Deps) http.Handler {
 	mux.HandleFunc("POST /api/interface", h.auth(h.chooseInterface))
 	mux.HandleFunc("GET /api/devices", h.auth(h.devices))
 	mux.HandleFunc("GET /api/summary", h.auth(h.summary))
+	h.presetRoutes(mux)
 	mux.HandleFunc("DELETE /api/devices/{id}", h.auth(h.revoke))
 	mux.HandleFunc("POST /api/devices/{id}/name", h.auth(h.rename))
 	mux.HandleFunc("GET /api/approvals", h.auth(h.approvals))

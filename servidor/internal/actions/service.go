@@ -44,6 +44,7 @@ type Service struct {
 	icons   func(item string) []byte // nil = sem ícones
 	sites   func(url string) []byte  // nil = sem favicon
 	refresh func()                   // descarta caches após uma ação
+	presets *Presets                 // atalhos salvos no PC; nil = nenhum
 }
 
 // NewService monta o serviço. O interruptor de comando livre fica em approvals.
@@ -77,7 +78,7 @@ func randomID() string {
 }
 
 func (s *Service) allItems() []protocol.CatalogItem {
-	var items []protocol.CatalogItem
+	items := s.presetItems()
 	for _, it := range s.cat.Items() {
 		if !freeKinds[it.Kind] && !freeKinds[it.Item] { // provider não sombreia url/hotkey/exec
 			items = append(items, it)
@@ -111,6 +112,9 @@ func (s *Service) lookup(item string) (protocol.CatalogItem, bool) {
 func (s *Service) Create(deviceID, item string, params map[string]string) (string, bool, error) {
 	if err := validateParams(params); err != nil {
 		return "", false, err
+	}
+	if p, ok := s.presets.find(item); ok {
+		return s.createPreset(deviceID, p, params)
 	}
 	it, ok := s.lookup(item)
 	if !ok {
@@ -270,8 +274,8 @@ func (s *Service) Run(ctx context.Context, deviceID, id, arg string, force bool)
 	if !a.Approved {
 		return runErr(id, protocol.RunPending, "aguardando aprovação no PC")
 	}
-	if a.Kind == KindExec && !s.appr.AllowFree() {
-		return runErr(id, protocol.RunDenied, "comando livre desligado")
+	if why := s.blocked(a); why != "" {
+		return runErr(id, protocol.RunDenied, why)
 	}
 	res := s.execute(ctx, a, arg, force)
 	if res.OK {
@@ -350,7 +354,7 @@ func (s *Service) stateOf(a Action) protocol.State {
 		return st
 	}
 	exe, ok := s.exes[a.Kind]
-	if !ok || (a.Kind == KindExec && !s.appr.AllowFree()) {
+	if !ok || s.blocked(a) != "" {
 		st.Unavailable = true
 		return st
 	}
