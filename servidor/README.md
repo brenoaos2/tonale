@@ -22,7 +22,7 @@ O APK servido pela página vem de `PAINELPC_APK_PATH`, senão `<pasta do binári
 
 ## Instalar para iniciar no login (sem administrador)
 
-`painel-pc install` / `painel-pc uninstall`.
+`painel-pc install` / `painel-pc uninstall`. No Windows, o duplo clique no `.exe` já inicia o servidor (igual a `run`).
 
 - Windows: grava `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` (valor `PainelPC`). Na primeira execução o Windows mostra o prompt do Firewall: permita em rede privada, senão o celular não alcança o PC. A bandeja tem "Abrir painel" e "Sair".
 - Linux: cria `~/.config/systemd/user/painel-pc.service` (`After=`/`PartOf=graphical-session.target`) e o habilita. Rode `install` DENTRO da sessão gráfica: ele mesmo executa `systemctl --user import-environment` e `dbus-update-activation-environment --systemd` com `DISPLAY`, `XAUTHORITY`, `WAYLAND_DISPLAY`, `XDG_SESSION_TYPE`, `XDG_RUNTIME_DIR` e `DBUS_SESSION_BUS_ADDRESS`, para o serviço enxergar a tela. GNOME/KDE já atualizam o ambiente do manager a cada login; sem isso (WM simples), reinicie o serviço após o `install` (`systemctl --user restart painel-pc`). Se o painel já estiver rodando, o segundo `run` sai com código 75 e a unit não reinicia em loop (`RestartPreventExitStatus=75`). Iniciar já: `systemctl --user start painel-pc`. Log: `journalctl --user -u painel-pc`. Sem bandeja no Linux.

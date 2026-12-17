@@ -45,6 +45,12 @@ type IconProvider interface {
 	Icon(deviceID, id string) []byte
 }
 
+// Adopter é opcional: o serviço que o implementa herda as ações de
+// pareamentos anteriores do mesmo aparelho.
+type Adopter interface {
+	Adopt(deviceID string, from []string)
+}
+
 // ApprovalNotifier é opcional: o serviço de ações que o implementa faz o
 // transporte empurrar a decisão do admin ao aparelho dono.
 type ApprovalNotifier interface {

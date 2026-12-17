@@ -13,13 +13,16 @@ class DiscoveredServer {
   final String? name;
 }
 
-DiscoveredServer? _toServer(nsd.Service s) {
+/// Um candidato por endereço: o PC pode anunciar também redes virtuais.
+List<DiscoveredServer> serversOf(nsd.Service s) {
   final port = s.port;
-  if (port == null) return null;
-  final addrs = s.addresses;
-  final ip = (addrs != null && addrs.isNotEmpty) ? addrs.first.address : s.host;
-  if (ip == null || ip.isEmpty) return null;
-  return DiscoveredServer(host: ip, port: port, name: s.name);
+  if (port == null) return const [];
+  final ips = [for (final ip in s.addresses ?? const []) ip.address as String];
+  if (ips.isEmpty && s.host != null) ips.add(s.host!);
+  return [
+    for (final ip in ips)
+      if (ip.isNotEmpty) DiscoveredServer(host: ip, port: port, name: s.name),
+  ];
 }
 
 /// Ponto de injeção do plugin e do canal nativo (testes usam fakes).
@@ -71,10 +74,10 @@ Stream<DiscoveredServer> discover({
       discovery = d;
       if (cancelled) return await cleanup();
       d.addServiceListener((service, status) {
-        final found = status == nsd.ServiceStatus.found ? _toServer(service) : null;
-        if (found != null && !ctl.isClosed) ctl.add(found);
+        if (status != nsd.ServiceStatus.found || ctl.isClosed) return;
+        serversOf(service).forEach(ctl.add);
       });
-      d.services.map(_toServer).whereType<DiscoveredServer>().forEach(ctl.add);
+      d.services.expand(serversOf).forEach(ctl.add);
     } on Object catch (e) {
       await cleanup();
       if (!ctl.isClosed) ctl.addError(e);

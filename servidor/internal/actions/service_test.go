@@ -94,6 +94,19 @@ func TestDeckListsOnlyApprovedOnce(t *testing.T) {
 	}
 }
 
+func TestAdoptKeepsApprovedActionsWorking(t *testing.T) {
+	r := newRig(t, baseCat())
+	id, _, _ := r.svc.Create("antigo", "app:fx", nil)
+	r.svc.Adopt("novo", []string{"antigo"})
+	if res := r.svc.Run(context.Background(), "novo", id, "", false); !res.OK {
+		t.Fatalf("run: %+v", res)
+	}
+	reg, err := NewFileRegistry(r.path)
+	if a, _ := reg.Get(id); err != nil || a.Device != "novo" || !a.Approved {
+		t.Fatalf("gravado = %+v err=%v", a, err)
+	}
+}
+
 func TestURLCreatesPending(t *testing.T) {
 	r := newRig(t, baseCat())
 	_, pending, err := r.svc.Create("d1", "url", map[string]string{"url": "https://x.com"})

@@ -140,6 +140,9 @@ func (c *session) handshake() bool {
 		c.reject(code, "autenticação recusada")
 		return false
 	}
+	if a, ok := c.srv.deps.Actions.(Adopter); ok {
+		a.Adopt(c.deviceID, c.srv.deps.Pairing.Predecessors(c.deviceID))
+	}
 	c.id = "s" + strconv.FormatUint(c.srv.nextID.Add(1), 10)
 	c.out = make(chan outMsg, sendQueue)
 	c.touch()

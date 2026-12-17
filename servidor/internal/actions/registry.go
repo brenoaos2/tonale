@@ -16,6 +16,8 @@ type Registry interface {
 	Get(id string) (Action, bool)
 	All() []Action
 	Delete(id string) error
+	// Reassign troca só o aparelho dono, mantendo definição e aprovação.
+	Reassign(id, device string) error
 }
 
 // FileRegistry persiste em um arquivo JSON (0600, escrita atômica).
@@ -82,6 +84,24 @@ func (r *FileRegistry) Delete(id string) error {
 		return nil
 	}
 	delete(r.m, id)
+	if err := r.flush(); err != nil {
+		r.m[id] = old
+		return err
+	}
+	return nil
+}
+
+// Reassign implementa Registry.
+func (r *FileRegistry) Reassign(id, device string) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	old, had := r.m[id]
+	if !had {
+		return ErrNotFound
+	}
+	next := old.clone()
+	next.Device = device
+	r.m[id] = next
 	if err := r.flush(); err != nil {
 		r.m[id] = old
 		return err

@@ -36,7 +36,16 @@ opções de run/open/status: --port, --admin-port, --lan-ip, --data-dir
 (ou PAINELPC_PORT, PAINELPC_ADMIN_PORT, PAINELPC_LAN_IP, PAINELPC_DATA_DIR; PAINELPC_APK_PATH para o APK)`
 
 func main() {
-	os.Exit(dispatch(os.Args[1:], os.Stdout, os.Stderr))
+	os.Exit(dispatch(defaultArgs(os.Args[1:], runtime.GOOS), os.Stdout, os.Stderr))
+}
+
+// defaultArgs faz o duplo clique no Windows iniciar o servidor: o .exe não tem
+// console, então a ajuda não apareceria.
+func defaultArgs(args []string, goos string) []string {
+	if len(args) == 0 && goos == "windows" {
+		return []string{"run"}
+	}
+	return args
 }
 
 // flags comuns a run/open/status.
