@@ -227,6 +227,17 @@
     await loadPresets();
   }
 
+  function showExtension(e) {
+    $("ext-state").textContent = e.connected ? "Ligada ao navegador." : e.installed ? "Gravada. Falta carregar no navegador." : "Não instalada.";
+    $("ext-install").textContent = e.installed ? "Gravar de novo" : "Gravar no computador";
+    $("ext-steps").hidden = !e.installed || e.connected > 0;
+    $("ext-dir").textContent = e.dir;
+  }
+
+  async function loadExtension() {
+    showExtension(await api("GET", "/api/extension"));
+  }
+
   const views = ["inicio", "aparelhos", "parear", "atalhos", "ajustes"];
 
   function currentView() {
@@ -242,6 +253,7 @@
       a.setAttribute("aria-current", a.hash === "#" + cur ? "page" : "false");
     }
     if (cur === "atalhos") await loadPresets();
+    if (cur === "ajustes") await loadExtension();
     if (cur !== "parear") return;
     await loadInterfaces();
     await loadQR();
@@ -259,6 +271,10 @@
     $("p-kind").addEventListener("change", presetHint);
     $("preset").addEventListener("submit", guard(savePreset));
     presetHint();
+    $("ext-install").addEventListener("click", guard(async () => showExtension(await api("POST", "/api/extension", {}))));
+    $("ext-copy").addEventListener("click", guard(() => navigator.clipboard.writeText($("ext-dir").textContent)));
+    // O estado muda quando o usuário carrega a extensão no navegador.
+    setInterval(() => { if (currentView() === "ajustes") loadExtension().catch(() => {}); }, 3000);
     await Promise.all([show(), loadDevices(), loadApprovals(), loadSummary()]);
     pollTimer = setInterval(poll, 3000);
   }

@@ -35,3 +35,4 @@ input.switch:checked{background:var(--accent)}input.switch:checked::after{left:2
 .stack label{display:flex;flex-direction:column;gap:4px;width:100%}
 .stack input,.stack select,.stack textarea{font:inherit;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px;width:100%;box-sizing:border-box}
 #presets{margin:0}#presets li{flex-wrap:nowrap}#presets li:last-child{border-bottom:0}#presets small{overflow-wrap:anywhere}
+#ext-steps{padding-bottom:8px}#ext-steps ol{margin:4px 0;padding-left:20px}#ext-dir{overflow-wrap:anywhere;align-self:center}

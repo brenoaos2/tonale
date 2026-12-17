@@ -31,7 +31,7 @@ func collectors(o Options) []metrics.Collector {
 
 // buildActions monta registro em arquivo, catálogos, executores, aprovações e serviço.
 // AllowFree nasce desligado: o comando livre só liga pela página de administração.
-func buildActions(o Options) (*actions.Service, error) {
+func buildActions(o Options, tabs actions.Tabs) (*actions.Service, error) {
 	reg, err := actions.NewFileRegistry(filepath.Join(o.DataDir, actionsDB))
 	if err != nil {
 		return nil, err
@@ -54,7 +54,7 @@ func buildActions(o Options) (*actions.Service, error) {
 		cat = append(cat, actions.A11yCatalog{})
 	}
 	procs := &actions.CachedProcs{Inner: actions.GopsutilProcs{}}
-	svc := actions.NewService(reg, cat, executors(p, procs), appr)
+	svc := actions.NewService(reg, cat, executors(p, procs, tabs), appr)
 	presets, err := actions.OpenPresets(filepath.Join(o.DataDir, "presets.json"))
 	if err != nil {
 		return nil, err
@@ -69,12 +69,12 @@ func buildActions(o Options) (*actions.Service, error) {
 	return svc, nil
 }
 
-func executors(p *Platform, procs *actions.CachedProcs) []actions.Executor {
+func executors(p *Platform, procs *actions.CachedProcs, tabs actions.Tabs) []actions.Executor {
 	run := actions.OSRunner{}
 	return []actions.Executor{
 		&actions.AppExecutor{Index: p.Apps, Runner: run, Procs: actions.GopsutilProcs{}, Term: p.Term, Windows: p.Win, Packaged: p.Packaged, Watch: procs},
 		actions.MediaExecutor{Backend: p.Media},
-		actions.URLExecutor{Runner: run, GOOS: p.GOOS, Browsers: p.Apps},
+		actions.URLExecutor{Runner: run, GOOS: p.GOOS, Browsers: p.Apps, Tabs: tabs, Raise: actions.BrowserRaiser(actions.GopsutilProcs{}, p.Win)},
 		actions.HotkeyExecutor{Backend: p.Hotkey},
 		actions.ExecExecutor{Runner: run, Timeout: actions.ExecTimeout},
 		actions.VolumeExecutor{Backend: p.Audio},

@@ -2,6 +2,7 @@ package actions
 
 import (
 	"slices"
+	"strings"
 	"sync"
 	"unsafe"
 
@@ -13,6 +14,7 @@ var (
 	procGetWindow            = user32.NewProc("GetWindow")
 	procGetWindowLongPtrW    = user32.NewProc("GetWindowLongPtrW")
 	procGetWindowTextLengthW = user32.NewProc("GetWindowTextLengthW")
+	procGetWindowTextW       = user32.NewProc("GetWindowTextW")
 	procGetForegroundWindow  = user32.NewProc("GetForegroundWindow")
 	procSetForegroundWindow  = user32.NewProc("SetForegroundWindow")
 	procShowWindow           = user32.NewProc("ShowWindow")
@@ -37,17 +39,18 @@ func NewSystemWindows() WindowManager { return Win32Windows{} }
 
 // estado do EnumWindows de busca; o callback é único no processo.
 var (
-	findMu   sync.Mutex
-	findPIDs map[uint32]bool
-	findHit  uintptr
-	findOnce sync.Once
-	findCB   uintptr
+	findMu     sync.Mutex
+	findPIDs   map[uint32]bool
+	findHit    uintptr
+	findPrefix string // começo exigido do título; vazio = qualquer um
+	findOnce   sync.Once
+	findCB     uintptr
 )
 
 // findProc para na primeira janela do app: EnumWindows segue a ordem Z, então
 // é a usada por último.
 func findProc(hwnd uintptr, _ uintptr) uintptr {
-	if findPIDs[windowPID(hwnd)] && isAppWindow(hwnd) {
+	if findPIDs[windowPID(hwnd)] && isAppWindow(hwnd) && strings.HasPrefix(windowTitle(hwnd), findPrefix) {
 		findHit = hwnd
 		return 0
 	}
@@ -91,12 +94,33 @@ func (Win32Windows) Find(pids []int) (Window, bool, error) {
 	if fg := foreground(); fg != 0 && set[windowPID(fg)] {
 		return Window{ID: uint64(fg), Front: true}, true, nil
 	}
+	hit := findWindow(set, "")
+	return Window{ID: uint64(hit)}, hit != 0, nil
+}
+
+// FindTitle acha a janela, entre os processos, cujo título começa com title.
+func (Win32Windows) FindTitle(pids []int, title string) (Window, bool, error) {
+	set := make(map[uint32]bool, len(pids))
+	for _, p := range pids {
+		set[uint32(p)] = true
+	}
+	hit := findWindow(set, title)
+	return Window{ID: uint64(hit)}, hit != 0, nil
+}
+
+func findWindow(pids map[uint32]bool, prefix string) uintptr {
 	findOnce.Do(func() { findCB = windows.NewCallback(findProc) })
 	findMu.Lock()
 	defer findMu.Unlock()
-	findPIDs, findHit = set, 0
+	findPIDs, findPrefix, findHit = pids, prefix, 0
 	procEnumWindows.Call(findCB, 0)
-	return Window{ID: uint64(findHit)}, findHit != 0, nil
+	return findHit
+}
+
+func windowTitle(hwnd uintptr) string {
+	buf := make([]uint16, 512)
+	procGetWindowTextW.Call(hwnd, uintptr(unsafe.Pointer(&buf[0])), uintptr(len(buf)))
+	return windows.UTF16ToString(buf)
 }
 
 func foreground() uintptr {

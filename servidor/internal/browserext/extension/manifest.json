@@ -1,0 +1,9 @@
+{
+  "manifest_version": 3,
+  "name": "Tonale",
+  "version": "1.0.0",
+  "description": "Traz para a frente a aba de um botão do Tonale. Conversa só com o Tonale neste computador.",
+  "minimum_chrome_version": "116",
+  "permissions": ["tabs", "alarms"],
+  "background": { "service_worker": "background.js" }
+}

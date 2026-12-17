@@ -15,6 +15,7 @@ import (
 	"painelpc/servidor/internal/actions"
 	"painelpc/servidor/internal/admin"
 	"painelpc/servidor/internal/apkserve"
+	"painelpc/servidor/internal/browserext"
 	"painelpc/servidor/internal/metrics"
 	"painelpc/servidor/internal/pairing"
 	"painelpc/servidor/internal/speedtest"
@@ -32,6 +33,7 @@ type App struct {
 	cols    []metrics.Collector
 	pair    *pairing.Pairing
 	svc     *actions.Service
+	ext     *browserext.Hub
 	tr      *transport.Server
 	adm     *http.Server
 	sampler *metrics.Sampler
@@ -78,7 +80,10 @@ func (a *App) assemble() error {
 	if a.pair, err = pairing.New(o.DataDir, o.Clock); err != nil {
 		return err
 	}
-	if a.svc, err = buildActions(o); err != nil {
+	if a.ext, err = browserext.New(o.DataDir); err != nil {
+		return err
+	}
+	if a.svc, err = buildActions(o, a.ext); err != nil {
 		return err
 	}
 	a.cols = collectors(o)
@@ -119,13 +124,25 @@ func (a *App) listenAdmin(secret string) error {
 		Pairing: a.pair, Approvals: a.svc.Approvals(), APK: a.apk,
 		Fingerprint: a.fp, Port: a.TransportPort(), BootstrapSecret: secret,
 		Clock: o.Clock, Interfaces: interfacesWith(o.LANIP),
-		Metrics: a.sampler, Deck: a.svc, Online: a.tr.Connected, Presets: a.svc.Presets(),
+		Metrics: a.sampler, Deck: a.svc, Online: a.tr.Connected, Presets: a.svc.Presets(), Extension: a.ext,
 	})
 	// O painel no navegador fica aberto: ao encerrar, cancela os pedidos em voo.
 	base, cancel := context.WithCancel(context.Background())
-	a.adm = &http.Server{Handler: h, ReadHeaderTimeout: shutdownWait, BaseContext: func(net.Listener) context.Context { return base }}
+	a.adm = &http.Server{Handler: withExtension(a.ext, h), ReadHeaderTimeout: shutdownWait, BaseContext: func(net.Listener) context.Context { return base }}
 	a.adm.RegisterOnShutdown(cancel)
 	return nil
+}
+
+// withExtension serve o WebSocket da extensão fora das proteções da página de
+// administração: ele tem as próprias (origem de extensão e token).
+func withExtension(ext, admin http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == browserext.Path {
+			ext.ServeHTTP(w, r)
+			return
+		}
+		admin.ServeHTTP(w, r)
+	})
 }
 
 // TransportPort é a porta TLS real.
