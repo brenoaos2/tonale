@@ -80,6 +80,7 @@ func NewHandler(d Deps) http.Handler {
 	mux.HandleFunc("GET /api/devices", h.auth(h.devices))
 	mux.HandleFunc("GET /api/summary", h.auth(h.summary))
 	mux.HandleFunc("DELETE /api/devices/{id}", h.auth(h.revoke))
+	mux.HandleFunc("POST /api/devices/{id}/name", h.auth(h.rename))
 	mux.HandleFunc("GET /api/approvals", h.auth(h.approvals))
 	mux.HandleFunc("POST /api/approvals/{id}/approve", h.auth(h.decide(true)))
 	mux.HandleFunc("POST /api/approvals/{id}/reject", h.auth(h.decide(false)))
@@ -265,6 +266,24 @@ func (h *handler) revoke(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
+func (h *handler) rename(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Name string `json:"name"`
+	}
+	if !readJSON(w, r, &in) {
+		return
+	}
+	err := h.d.Pairing.Rename(r.PathValue("id"), in.Name)
+	switch {
+	case errors.Is(err, pairing.ErrUnknownDevice):
+		writeErr(w, http.StatusNotFound, err.Error())
+	case err != nil:
+		writeErr(w, http.StatusInternalServerError, "falha ao gravar o nome")
+	default:
+		writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+	}
+}
+
 type approvalView struct {
 	ID          string            `json:"id"`
 	Device      string            `json:"device"`
@@ -279,7 +298,7 @@ type approvalView struct {
 func (h *handler) deviceNames() map[string]string {
 	m := map[string]string{}
 	for _, d := range h.d.Pairing.Devices() {
-		m[d.ID] = d.Name
+		m[d.ID] = d.Label()
 	}
 	return m
 }

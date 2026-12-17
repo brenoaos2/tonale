@@ -44,6 +44,7 @@ type Device struct {
 	CredHash  string    `json:"credHash"`
 	CreatedAt time.Time `json:"createdAt"`
 	Revoked   bool      `json:"revoked"`
+	Alias     string    `json:"alias,omitempty"` // nome dado no PC
 }
 
 type pendingToken struct {
@@ -140,7 +141,7 @@ func (p *Pairing) Redeem(token, deviceName string) (string, error) {
 	}
 	h := hashOf(cred)
 	p.devices = append(p.devices, Device{
-		ID: id, Name: deviceName, CredHash: hex.EncodeToString(h[:]), CreatedAt: p.clk.Now(),
+		ID: id, Name: deviceName, Alias: p.aliasFor(deviceName), CredHash: hex.EncodeToString(h[:]), CreatedAt: p.clk.Now(),
 	})
 	if err := p.saveLocked(); err != nil {
 		p.devices = p.devices[:len(p.devices)-1]

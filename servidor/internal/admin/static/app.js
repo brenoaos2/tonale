@@ -101,9 +101,16 @@
     const state = el("small");
     state.append(el("span", undefined, d.connected ? "dot on" : "dot"),
       " " + (d.connected ? "Conectado" : "Desconectado") + " · pareado em " + when);
-    info.append(el("b", d.name), state);
-    li.append(el("span", undefined, "phone"), info, button("Revogar", "danger", guard(async () => {
-      if (!window.confirm("Revogar " + d.name + "?")) return;
+    const name = d.alias || d.name;
+    info.append(el("b", name), state);
+    const rename = button("Renomear", "ghost", guard(async () => {
+      const next = window.prompt("Nome deste celular (vazio volta ao original):", name);
+      if (next === null) return;
+      await api("POST", "/api/devices/" + encodeURIComponent(d.id) + "/name", { name: next });
+      await loadDevices();
+    }));
+    li.append(el("span", undefined, "phone"), info, rename, button("Revogar", "danger", guard(async () => {
+      if (!window.confirm("Revogar " + name + "?")) return;
       await api("DELETE", "/api/devices/" + encodeURIComponent(d.id));
       await loadDevices();
     })));
