@@ -161,7 +161,7 @@ Antes de usar os botões de desligar e reiniciar, salve seu trabalho.
 
 Situação: o projeto `app/ios` existe, com as permissões de câmera e rede local, mas **nunca foi compilado nem executado**.
 
-**Compilar.** Exige macOS com Xcode; não dá para compilar no Windows nem no WSL. O workflow `.github/workflows/ios.yml` gera o `.ipa` sem assinatura num Mac do GitHub Actions (gratuito em repositório público). Ele é disparado manualmente, na aba Actions, depois de enviado ao repositório.
+**Compilar.** Exige macOS com Xcode; não dá para compilar no Windows nem no WSL. Um workflow do GitHub Actions para gerar o `.ipa` sem assinatura (gratuito em repositório público) ainda não foi publicado.
 
 **Instalar no iPhone:**
 
