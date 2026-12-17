@@ -21,6 +21,7 @@ type Metrics interface {
 type Deck interface {
 	Deck() []actions.DeckEntry
 	Label(actions.Action) string
+	Buttons(deviceID string) int
 	Run(ctx context.Context, deviceID, id, arg string, force bool) protocol.RunRes
 }
 

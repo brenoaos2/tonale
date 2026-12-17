@@ -47,6 +47,7 @@ type Deps struct {
 	Interfaces      func() ([]Iface, error) // nil = ListInterfaces
 	Metrics         Metrics                 // painel no navegador; nil = indisponível
 	Deck            Deck                    // stream deck no navegador; nil = vazio
+	Online          func(string) bool       // aparelho conectado agora; nil = nenhum
 }
 
 type handler struct {
@@ -77,6 +78,7 @@ func NewHandler(d Deps) http.Handler {
 	mux.HandleFunc("GET /api/interfaces", h.auth(h.interfaces))
 	mux.HandleFunc("POST /api/interface", h.auth(h.chooseInterface))
 	mux.HandleFunc("GET /api/devices", h.auth(h.devices))
+	mux.HandleFunc("GET /api/summary", h.auth(h.summary))
 	mux.HandleFunc("DELETE /api/devices/{id}", h.auth(h.revoke))
 	mux.HandleFunc("GET /api/approvals", h.auth(h.approvals))
 	mux.HandleFunc("POST /api/approvals/{id}/approve", h.auth(h.decide(true)))
@@ -225,7 +227,34 @@ func (h *handler) chooseInterface(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *handler) devices(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, http.StatusOK, h.d.Pairing.Devices())
+	out := []deviceView{}
+	for _, d := range h.d.Pairing.Devices() {
+		out = append(out, h.viewDevice(d))
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+type deviceView struct {
+	pairing.Device
+	Connected bool `json:"connected"`
+	Buttons   int  `json:"buttons"`
+}
+
+func (h *handler) viewDevice(d pairing.Device) deviceView {
+	v := deviceView{Device: d}
+	if h.d.Online != nil {
+		v.Connected = h.d.Online(d.ID)
+	}
+	if h.d.Deck != nil {
+		v.Buttons = h.d.Deck.Buttons(d.ID)
+	}
+	return v
+}
+
+// summary: o que a tela inicial mostra além dos aparelhos.
+func (h *handler) summary(w http.ResponseWriter, _ *http.Request) {
+	ip, _ := h.pickIP()
+	writeJSON(w, http.StatusOK, map[string]any{"ip": ip, "apk": h.d.APK != nil && h.d.APK.Available()})
 }
 
 func (h *handler) revoke(w http.ResponseWriter, r *http.Request) {

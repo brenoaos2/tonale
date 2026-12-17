@@ -203,6 +203,13 @@ func (s *Server) unregister(sess *session) {
 	}
 }
 
+// Connected diz se o aparelho tem alguma sessão aberta.
+func (s *Server) Connected(deviceID string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return len(s.byDev[deviceID]) > 0
+}
+
 // kickDevice (OnRevoke) manda err{revoked} e fecha as sessões vivas do aparelho.
 func (s *Server) kickDevice(deviceID string) {
 	s.mu.Lock()

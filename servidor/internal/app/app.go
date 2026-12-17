@@ -118,7 +118,7 @@ func (a *App) listenAdmin(secret string) error {
 		Pairing: a.pair, Approvals: a.svc.Approvals(), APK: a.apk,
 		Fingerprint: a.fp, Port: a.TransportPort(), BootstrapSecret: secret,
 		Clock: o.Clock, Interfaces: interfacesWith(o.LANIP),
-		Metrics: a.sampler, Deck: a.svc,
+		Metrics: a.sampler, Deck: a.svc, Online: a.tr.Connected,
 	})
 	// O painel no navegador fica aberto: ao encerrar, cancela os pedidos em voo.
 	base, cancel := context.WithCancel(context.Background())

@@ -71,7 +71,7 @@
   // Polling: falha só vira status transitório e nunca apaga avisos.
   async function poll() {
     try {
-      await loadApprovals();
+      await Promise.all([loadApprovals(), loadDevices(), loadSummary()]);
       status("");
     } catch (e) { handleError(e, false); }
   }
@@ -94,22 +94,38 @@
     }
   }
 
+  function deviceRow(d) {
+    const li = el("li");
+    const info = el("span", undefined, "info");
+    const when = new Date(d.createdAt).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+    const state = el("small");
+    state.append(el("span", undefined, d.connected ? "dot on" : "dot"),
+      " " + (d.connected ? "Conectado" : "Desconectado") + " · pareado em " + when);
+    info.append(el("b", d.name), state);
+    li.append(el("span", undefined, "phone"), info, button("Revogar", "danger", guard(async () => {
+      if (!window.confirm("Revogar " + d.name + "?")) return;
+      await api("DELETE", "/api/devices/" + encodeURIComponent(d.id));
+      await loadDevices();
+    })));
+    return li;
+  }
+
   async function loadDevices() {
-    const list = await api("GET", "/api/devices");
-    const ul = $("devices");
-    ul.replaceChildren();
-    for (const d of list) {
-      if (d.revoked) continue;
-      const li = el("li");
-      li.appendChild(el("span", d.name + " (pareado em " + new Date(d.createdAt).toLocaleString("pt-BR") + ")", "info"));
-      li.appendChild(button("Revogar", "danger", guard(async () => {
-        if (!window.confirm("Revogar " + d.name + "?")) return;
-        await api("DELETE", "/api/devices/" + encodeURIComponent(d.id));
-        await loadDevices();
-      })));
-      ul.appendChild(li);
+    const list = (await api("GET", "/api/devices")).filter((d) => !d.revoked);
+    for (const ul of document.querySelectorAll(".devices")) {
+      const rows = list.map(deviceRow);
+      if (!rows.length) rows.push(el("li", "Nenhum aparelho pareado."));
+      ul.replaceChildren(...rows);
     }
-    if (!ul.firstChild) ul.appendChild(el("li", "Nenhum aparelho pareado."));
+    $("count").textContent = list.length || "";
+    $("t-online").textContent = list.filter((d) => d.connected).length;
+    $("t-buttons").textContent = list.reduce((n, d) => n + d.buttons, 0);
+  }
+
+  async function loadSummary() {
+    const d = await api("GET", "/api/summary");
+    $("ip").textContent = d.ip || "sem rede";
+    $("t-apk").textContent = d.apk ? "Disponível" : "Sem APK";
   }
 
   function approvalText(a) {
@@ -131,7 +147,6 @@
     $("free").checked = !!d.allowFree;
     const ul = $("approvals");
     ul.replaceChildren();
-    $("pending").classList.toggle("attention", d.pending.length > 0);
     for (const a of d.pending) {
       const li = el("li");
       li.appendChild(el("span", approvalText(a), "info"));
@@ -139,7 +154,6 @@
       li.appendChild(decideButton(a, "reject", "Rejeitar", "danger"));
       ul.appendChild(li);
     }
-    if (!ul.firstChild) ul.appendChild(el("li", "Nada pendente."));
   }
 
   async function toggleFree() {
@@ -166,6 +180,25 @@
     img.hidden = false;
   }
 
+  const views = ["inicio", "aparelhos", "parear", "ajustes"];
+
+  function currentView() {
+    const name = location.hash.slice(1);
+    return views.includes(name) ? name : "inicio";
+  }
+
+  // O QR só é gerado ao abrir "Parear": cada novo código invalida o anterior.
+  async function show() {
+    const cur = currentView();
+    for (const name of views) $("v-" + name).hidden = name !== cur;
+    for (const a of document.querySelectorAll("aside nav a[href^='#']")) {
+      a.setAttribute("aria-current", a.hash === "#" + cur ? "page" : "false");
+    }
+    if (cur !== "parear") return;
+    await loadInterfaces();
+    await loadQR();
+  }
+
   async function init() {
     $("newqr").addEventListener("click", guard(loadQR));
     $("apk").addEventListener("click", guard(startAPK));
@@ -174,8 +207,8 @@
       await api("POST", "/api/interface", { ip: $("iface").value });
       await loadQR();
     }));
-    await loadInterfaces();
-    await Promise.all([loadQR(), loadDevices(), loadApprovals()]);
+    window.addEventListener("hashchange", guard(show));
+    await Promise.all([show(), loadDevices(), loadApprovals(), loadSummary()]);
     pollTimer = setInterval(poll, 3000);
   }
 

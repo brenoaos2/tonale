@@ -9,6 +9,7 @@ import (
 
 	"painelpc/servidor/internal/actions"
 	"painelpc/servidor/internal/metrics"
+	"painelpc/servidor/internal/pairing"
 	"painelpc/servidor/internal/protocol"
 )
 
@@ -28,6 +29,7 @@ type fakeDeck struct{ ran []string }
 func (f *fakeDeck) Deck() []actions.DeckEntry {
 	return []actions.DeckEntry{{ID: "a1", Device: "d1", Label: "Firefox", Kind: "app"}}
 }
+func (f *fakeDeck) Buttons(string) int          { return 3 }
 func (f *fakeDeck) Label(actions.Action) string { return "" }
 func (f *fakeDeck) Run(_ context.Context, device, id, _ string, _ bool) protocol.RunRes {
 	f.ran = append(f.ran, device+"/"+id)
@@ -79,5 +81,13 @@ func TestStreamUnsubscribesWhenPageCloses(t *testing.T) {
 	<-done
 	if m.subbed == "" || m.gone != m.subbed || !strings.HasPrefix(w.Body.String(), `data: {"t":"metrics"`) {
 		t.Fatalf("sub=%q gone=%q body=%q", m.subbed, m.gone, w.Body.String())
+	}
+}
+
+func TestDevicesViewShowsConnectionAndButtons(t *testing.T) {
+	h := &handler{d: Deps{Deck: &fakeDeck{}, Online: func(id string) bool { return id == "d1" }}}
+	got := h.viewDevice(pairing.Device{ID: "d1"})
+	if !got.Connected || got.Buttons != 3 || h.viewDevice(pairing.Device{ID: "d2"}).Connected {
+		t.Fatalf("got %+v", got)
 	}
 }

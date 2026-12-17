@@ -6,51 +6,68 @@
 <title>Tonale - Administração</title>
 <link rel="icon" href="/icon.svg">
 <link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/admin.css">
 </head>
-<body>
-<header>
-  <img src="/icon.svg" alt="" width="40" height="40">
-  <h1>Tonale</h1>
-  <p id="status" role="status"></p>
-  <nav><a href="/painel.html">Painel</a><a href="/painel.html#deck">Stream deck</a></nav>
-</header>
+<body class="admin">
+<aside>
+  <div class="brand"><img src="/icon.svg" alt="" width="34" height="34"><h1>Tonale</h1></div>
+  <nav>
+    <a href="#inicio">Início</a>
+    <a href="#aparelhos">Aparelhos <em id="count"></em></a>
+    <a href="#parear">Parear celular</a>
+    <a href="#ajustes">Ajustes</a>
+    <hr>
+    <a href="/painel.html">Painel ↗</a>
+    <a href="/painel.html#deck">Stream deck ↗</a>
+  </nav>
+  <p class="srv"><span class="dot on"></span> Servidor ligado<small id="ip"></small></p>
+</aside>
 <main>
-<ul id="alerts" role="alert"></ul>
-<section id="login" hidden>
-  <h2>Sessão necessária</h2>
-  <p>Abra esta página com o comando <code>painel-pc open</code>.</p>
-</section>
-<div id="app" hidden>
-<section id="pending" class="wide">
-  <h2>Aprovações pendentes</h2>
-  <ul id="approvals"></ul>
-</section>
-<section>
-  <h2>Parear um celular</h2>
-  <p>Aponte a câmera do app para o QR. Cada novo QR invalida o anterior.</p>
-  <label>Rede do computador
-    <select id="iface"></select>
-  </label>
-  <div class="qrbox"><img id="qr" alt="QR de pareamento" width="360" height="360"></div>
-  <p id="qrinfo"></p>
-  <button id="newqr" type="button">Novo QR</button>
-</section>
-<section>
-  <h2>Aparelhos pareados</h2>
-  <ul id="devices"></ul>
-</section>
-<section>
-  <h2>Comando livre</h2>
-  <p>Permite que um aparelho pareado peça para executar um comando no computador. Cada pedido ainda precisa de aprovação.</p>
-  <label class="switch"><input type="checkbox" id="free"> Comando livre ligado</label>
-</section>
-<section>
-  <h2>App no celular</h2>
-  <button id="apk" type="button">Baixar APK para o celular</button>
-  <p id="apkinfo"></p>
-  <div class="qrbox"><img id="apkqr" alt="QR do download do APK" width="320" height="320" hidden></div>
-</section>
-</div>
+  <p id="status" role="status"></p>
+  <ul id="alerts" role="alert"></ul>
+  <section id="login" class="box" hidden>
+    <h2>Sessão necessária</h2>
+    <p>Abra esta página pelo ícone perto do relógio ou com o comando <code>painel-pc open</code>.</p>
+  </section>
+  <div id="app" hidden>
+    <ul id="approvals"></ul>
+
+    <div class="view" id="v-inicio">
+      <h2 class="title">Início</h2>
+      <div class="tiles">
+        <div class="box"><small>Aparelhos conectados</small><strong id="t-online">0</strong></div>
+        <div class="box"><small>Botões no deck</small><strong id="t-buttons">0</strong></div>
+        <div class="box"><small>App para o celular</small><strong id="t-apk">—</strong></div>
+      </div>
+      <div class="box"><h3>Aparelhos</h3><ul class="devices"></ul></div>
+      <div class="box"><h3>Atalhos</h3><div class="row"><a class="btn" href="#parear">Parear outro celular</a><a class="btn ghost" href="#ajustes">Baixar app no celular</a></div></div>
+    </div>
+
+    <div class="view" id="v-aparelhos" hidden>
+      <h2 class="title">Aparelhos</h2>
+      <div class="box"><ul class="devices"></ul></div>
+    </div>
+
+    <div class="view" id="v-parear" hidden>
+      <h2 class="title">Parear celular</h2>
+      <div class="box center">
+        <p>Aponte a câmera do app para o código. Cada novo código invalida o anterior.</p>
+        <label>Rede do computador <select id="iface"></select></label>
+        <div class="qrbox"><img id="qr" alt="QR de pareamento" width="260" height="260"></div>
+        <small id="qrinfo"></small>
+        <button id="newqr" type="button">Gerar novo código</button>
+      </div>
+    </div>
+
+    <div class="view" id="v-ajustes" hidden>
+      <h2 class="title">Ajustes</h2>
+      <div class="box">
+        <div class="set"><div><b>App no celular</b><small id="apkinfo">Baixe pela rede Wi-Fi, lendo um QR.</small></div><button id="apk" type="button" class="ghost">Baixar</button></div>
+        <div class="qrbox apk"><img id="apkqr" alt="QR do download do APK" width="240" height="240" hidden></div>
+        <label class="set"><div><b>Comando livre</b><small>Deixa o celular pedir para executar um comando. Cada pedido ainda precisa de aprovação.</small></div><input type="checkbox" id="free" class="switch"></label>
+      </div>
+    </div>
+  </div>
 </main>
 <script src="/app.js"></script>
 </body>
