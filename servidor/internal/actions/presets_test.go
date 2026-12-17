@@ -73,5 +73,8 @@ type presetRunner struct {
 	detached bool
 }
 
-func (r *presetRunner) Start(argv, _ []string) error            { r.argv = argv; return nil }
+func (r *presetRunner) Start(argv, _ []string) error {
+	r.argv, r.detached = argv, true
+	return nil
+}
 func (r *presetRunner) Run(_ context.Context, a []string) error { r.argv = a; return nil }
