@@ -63,8 +63,8 @@
 
   // Ação do usuário: falha vira aviso persistente.
   function guard(fn) {
-    return async function () {
-      try { await fn(); } catch (e) { handleError(e, true); }
+    return async function (...args) {
+      try { await fn(...args); } catch (e) { handleError(e, true); }
     };
   }
 
