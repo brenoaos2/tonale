@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:nsd/nsd.dart' as nsd;
 
@@ -39,8 +40,14 @@ class DiscoveryBackend {
   final Future<void> Function(nsd.Discovery) stop;
 }
 
-Future<void> _acquire() => _lockChannel.invokeMethod<void>('acquire');
-Future<void> _release() => _lockChannel.invokeMethod<void>('release');
+// O MulticastLock só existe no Android; no iOS a chamada derrubaria a busca.
+Future<void> _lock(String method) async {
+  if (defaultTargetPlatform != TargetPlatform.android) return;
+  await _lockChannel.invokeMethod<void>(method);
+}
+
+Future<void> _acquire() => _lock('acquire');
+Future<void> _release() => _lock('release');
 Future<nsd.Discovery> _start() =>
     nsd.startDiscovery(serviceType, ipLookupType: nsd.IpLookupType.any);
 

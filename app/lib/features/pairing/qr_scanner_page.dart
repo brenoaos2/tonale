@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -82,10 +83,12 @@ class CameraDeniedView extends StatelessWidget {
           children: [
             Text(text, textAlign: TextAlign.center),
             const SizedBox(height: 16),
-            FilledButton(
-              onPressed: onOpenSettings,
-              child: const Text('Abrir ajustes'),
-            ),
+            // O atalho para os ajustes só foi implementado no Android.
+            if (defaultTargetPlatform == TargetPlatform.android)
+              FilledButton(
+                onPressed: onOpenSettings,
+                child: const Text('Abrir ajustes'),
+              ),
           ],
         ),
       ),

@@ -31,8 +31,9 @@ Future<List<String>> localAddresses() async => [
 ];
 
 /// Só Wi-Fi e cabo: a rede de dados móveis não é varrida.
+/// No iOS o Wi-Fi é `en0`; o celular (`pdp_ip`) fica de fora.
 bool isLocalNetwork(String name) =>
-    name.startsWith('wlan') || name.startsWith('eth');
+    name.startsWith('wlan') || name.startsWith('eth') || name.startsWith('en');
 
 /// Os outros 253 endereços de cada rede /24 em que o celular está.
 List<String> neighbours(List<String> own) {

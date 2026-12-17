@@ -12,6 +12,9 @@ void main() {
   test('ignora a rede de dados móveis', () {
     expect(isLocalNetwork('wlan0'), isTrue);
     expect(isLocalNetwork('rmnet_data0'), isFalse);
+    expect(isLocalNetwork('en0'), isTrue);
+    expect(isLocalNetwork('pdp_ip0'), isFalse);
+    expect(isLocalNetwork('utun3'), isFalse);
   });
 
   test('devolve só quem responde na porta', () async {
