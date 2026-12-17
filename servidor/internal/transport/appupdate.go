@@ -29,12 +29,16 @@ type appInfo struct {
 
 // serveApp atende as rotas do app; falso se o caminho é outro.
 func (s *Server) serveApp(w http.ResponseWriter, r *http.Request) bool {
-	if r.URL.Path != pathAppInfo && r.URL.Path != pathAppAPK {
+	if r.URL.Path != pathAppInfo && r.URL.Path != pathAppAPK && r.URL.Path != pathSpeed {
 		return false
 	}
 	cred, _ := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
 	if _, err := s.deps.Pairing.Authenticate(cred); cred == "" || err != nil {
 		http.Error(w, "não autorizado", http.StatusUnauthorized)
+		return true
+	}
+	if r.URL.Path == pathSpeed {
+		s.serveSpeed(w, r)
 		return true
 	}
 	if r.URL.Path == pathAppAPK {

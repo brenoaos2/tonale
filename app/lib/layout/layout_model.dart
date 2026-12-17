@@ -37,6 +37,7 @@ const String typeTop = 'top';
 const String typeWsl = 'wsl';
 const String typePower = 'power';
 const String typeTemp = 'temp';
+const String typeSpeed = 'speed';
 
 /// Tipos de botão do deck (usados pela Tarefa 19).
 const String typeMute = 'deck.mute';

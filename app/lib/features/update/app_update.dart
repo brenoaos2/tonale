@@ -9,13 +9,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../app_shell.dart';
 import '../../connection/connection.dart';
-import '../../connection/pinned_socket.dart';
-import '../../connection/server_store.dart';
+import '../../connection/server_request.dart';
 
 const _channel = MethodChannel('com.painelpc.app/update');
 const _kMac = 'wake.mac';
 const _kBroadcast = 'wake.broadcast';
-const Duration _timeout = Duration(seconds: 15);
 
 /// O que o PC informa em `/app/info`.
 class ServerInfo {
@@ -86,22 +84,7 @@ class AppUpdate extends Notifier<UpdateState> {
   Future<T> _get<T>(
     String path,
     Future<T> Function(HttpClientResponse r) read,
-  ) async {
-    final ServerRecord? rec = await ref.read(serverStoreProvider).load();
-    final cred = rec?.cred;
-    if (rec == null || cred == null) throw const SocketException('sem par');
-    final client = pinnedClient(rec.fp)..connectionTimeout = _timeout;
-    try {
-      final url = Uri(scheme: 'https', host: rec.host, port: rec.port, path: path);
-      final req = await client.getUrl(url).timeout(_timeout);
-      req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $cred');
-      final res = await req.close().timeout(_timeout);
-      if (res.statusCode != 200) throw HttpException('HTTP ${res.statusCode}');
-      return await read(res);
-    } finally {
-      client.close(force: true);
-    }
-  }
+  ) => serverRequest(ref.read(serverStoreProvider), 'GET', path, read);
 
   /// Pergunta ao PC se há versão mais nova. Falha de rede é ignorada.
   Future<void> check() async {

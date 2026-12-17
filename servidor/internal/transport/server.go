@@ -86,7 +86,8 @@ type Deps struct {
 	Sampler   Sampler
 	Actions   ActionService
 	Clock     clock.Clock
-	Announcer Announcer // opcional
+	Announcer Announcer   // opcional
+	Speed     SpeedTester // opcional
 }
 
 // Server aceita conexões WebSocket.

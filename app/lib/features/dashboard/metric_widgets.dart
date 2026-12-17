@@ -4,6 +4,7 @@ import '../../layout/layout_model.dart';
 import '../../protocol/messages.dart';
 import 'format.dart';
 import 'metrics_feed.dart';
+import 'speed_test.dart';
 import 'widgets/bar.dart';
 import 'widgets/gauge.dart';
 import 'widgets/line_chart.dart';
@@ -29,6 +30,7 @@ const List<DashboardKind> dashboardKinds = [
   DashboardKind(typeChartCpu, 'CPU (gráfico)', 6, 2),
   DashboardKind(typeDisk, 'Disco', 3, 2),
   DashboardKind(typeNet, 'Rede', 3, 2),
+  DashboardKind(typeSpeed, 'Internet (teste de velocidade)', 6, 2),
   DashboardKind(typeCores, 'Núcleos', 6, 2),
   DashboardKind(typeTop, 'Processos mais pesados', 6, 3),
   DashboardKind(typeWsl, 'WSL', 6, 3),
@@ -56,6 +58,7 @@ Widget buildMetricWidget(String type, MetricsView view) {
     ),
     typeDisk => _disk(m?.disk),
     typeNet => _net(m?.net),
+    typeSpeed => const SpeedTestWidget(),
     typeCores => _cores(m?.cpu),
     typeTop => topWidget(m?.top),
     typeWsl => wslWidget(m?.wsl),

@@ -17,6 +17,7 @@ import (
 	"painelpc/servidor/internal/apkserve"
 	"painelpc/servidor/internal/metrics"
 	"painelpc/servidor/internal/pairing"
+	"painelpc/servidor/internal/speedtest"
 	"painelpc/servidor/internal/transport"
 )
 
@@ -96,7 +97,7 @@ func (a *App) listenTransport(cert tls.Certificate) error {
 	}
 	a.tr = transport.NewServer(
 		transport.Config{Addr: ":" + strconv.Itoa(o.Port), Host: o.Host, Cert: cert, ExecAllowed: a.svc.Approvals().AllowFree, APKPath: o.APKPath},
-		transport.Deps{Pairing: a.pair, Sampler: a.sampler, Actions: a.svc, Clock: o.Clock, Announcer: ann},
+		transport.Deps{Pairing: a.pair, Sampler: a.sampler, Actions: a.svc, Clock: o.Clock, Announcer: ann, Speed: speedtest.New(speedtest.DefaultURL)},
 	)
 	addr, err := a.tr.Listen()
 	if err != nil {
