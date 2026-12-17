@@ -55,6 +55,10 @@ func (x ExecExecutor) Run(ctx context.Context, a Action, _ *float64, _ bool) err
 	if err != nil {
 		return err
 	}
+	// Atalho salvo costuma abrir um programa: esperar o fim o mataria no prazo.
+	if strings.HasPrefix(a.Item, presetPrefix) {
+		return x.Runner.Start(argv, nil)
+	}
 	d := x.Timeout
 	if d <= 0 {
 		d = ExecTimeout

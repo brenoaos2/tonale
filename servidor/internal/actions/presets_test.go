@@ -57,6 +57,9 @@ func TestPresetBecomesApprovedButtonWithoutFreeExec(t *testing.T) {
 	if len(runner.argv) != 1 || runner.argv[0] != "notepad.exe" {
 		t.Fatal("o app não pode trocar o comando", runner.argv)
 	}
+	if !runner.detached {
+		t.Fatal("o programa aberto não pode ser encerrado pelo prazo")
+	}
 	if err := presets.Delete(saved.ID); err != nil {
 		t.Fatal(err)
 	}
@@ -65,7 +68,10 @@ func TestPresetBecomesApprovedButtonWithoutFreeExec(t *testing.T) {
 	}
 }
 
-type presetRunner struct{ argv []string }
+type presetRunner struct {
+	argv     []string
+	detached bool
+}
 
 func (r *presetRunner) Start(argv, _ []string) error            { r.argv = argv; return nil }
 func (r *presetRunner) Run(_ context.Context, a []string) error { r.argv = a; return nil }
