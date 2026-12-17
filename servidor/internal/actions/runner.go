@@ -28,7 +28,7 @@ func (OSRunner) Start(argv, env []string) error {
 	}
 	detach(cmd)
 	if err := cmd.Start(); err != nil {
-		return err
+		return startElevated(argv, err)
 	}
 	go func() { _ = cmd.Wait() }()
 	return nil

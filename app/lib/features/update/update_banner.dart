@@ -14,7 +14,7 @@ class TopActions extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final st = ref.watch(appUpdateProvider);
-    final conn = ref.watch(connStatusProvider);
+    final conn = ref.watch(shownConnStatusProvider);
     final off = conn == ConnState.offline || conn == ConnState.reconnecting;
     final update = ref.read(appUpdateProvider.notifier);
     final narrow = !isLandscape(context);

@@ -74,6 +74,7 @@ class ServerConnection {
     Connector? connector,
     Duration Function(int attempt)? delay,
     this.requestTimeout = const Duration(seconds: 10),
+    this.heartbeat = const Duration(seconds: 10),
   })  : _connector = connector ?? connectPinned,
         _delay = delay ?? nextDelay;
 
@@ -81,6 +82,11 @@ class ServerConnection {
   final String deviceName;
   final Connector _connector;
   final Duration requestTimeout;
+
+  /// Intervalo do `ping`. Sem ele o computador derruba a conexão parada.
+  final Duration heartbeat;
+  Timer? _beat;
+  int _silent = 0;
   final Duration Function(int) _delay;
 
   final _state = StreamController<ConnState>.broadcast();
@@ -182,6 +188,8 @@ class ServerConnection {
     _stable?.cancel();
     _stable = Timer(const Duration(seconds: 10), () => _attempt = 0);
     _emit(ConnState.online);
+    _silent = 0;
+    _beat = Timer.periodic(heartbeat, (_) => _onBeat(rec));
     unawaited(_pump(it, ws, rec, gen));
     for (final e in _subs.entries) {
       _send(Sub(topic: e.key, hz: e.value));
@@ -193,6 +201,7 @@ class ServerConnection {
     try {
       while (await it.moveNext()) {
         if (gen != _generation) return;
+        _silent = 0;
         _dispatch(decode(it.current as String));
       }
     } on VersionMismatchException {
@@ -201,6 +210,15 @@ class ServerConnection {
       // Falha de leitura: cai na reconexão abaixo.
     }
     if (gen == _generation && _ws == ws) _lost(rec);
+  }
+
+  /// Três batidas sem nada do computador: a conexão morreu sem avisar.
+  void _onBeat(ServerRecord rec) {
+    if (++_silent > 3) {
+      _lost(rec);
+      return;
+    }
+    _send(const Ping());
   }
 
   void _dispatch(Object msg) {
@@ -300,6 +318,7 @@ class ServerConnection {
   }
 
   void _closeSocket() {
+    _beat?.cancel();
     _retry?.cancel();
     _stable?.cancel();
     unawaited(_it?.cancel());

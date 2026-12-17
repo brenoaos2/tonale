@@ -110,6 +110,37 @@ final connStatusProvider = Provider<ConnState>((ref) {
   return streamed ?? ref.watch(serverConnectionProvider).current;
 });
 
+/// Quanto uma queda precisa durar para aparecer na tela.
+const Duration reconnectGrace = Duration(seconds: 4);
+
+/// Estado mostrado ao usuário: uma reconexão rápida não pisca na tela.
+class ShownConnStatus extends Notifier<ConnState> {
+  Timer? _timer;
+
+  @override
+  ConnState build() {
+    ref.onDispose(() => _timer?.cancel());
+    ref.listen(connStatusProvider, (_, next) => _follow(next));
+    return ref.read(connStatusProvider);
+  }
+
+  void _follow(ConnState next) {
+    if (next == ConnState.reconnecting && state == ConnState.online) {
+      _timer ??= Timer(reconnectGrace, () => state = ConnState.reconnecting);
+      return;
+    }
+    // "conectando" no meio da folga ainda é a mesma queda.
+    if (next == ConnState.connecting && _timer?.isActive == true) return;
+    _timer?.cancel();
+    _timer = null;
+    state = next;
+  }
+}
+
+final shownConnStatusProvider = NotifierProvider<ShownConnStatus, ConnState>(
+  ShownConnStatus.new,
+);
+
 /// Há credencial guardada? Reavalia a cada mudança de estado da conexão.
 final pairedProvider = FutureProvider<bool>((ref) async {
   ref.watch(connStatusProvider);
@@ -157,7 +188,7 @@ class ConnectionIndicator extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final s = ref.watch(connStatusProvider);
+    final s = ref.watch(shownConnStatusProvider);
     final color = connColor(s);
     return Semantics(
       label: 'Conexão: ${connLabel(s)}',

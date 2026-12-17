@@ -40,6 +40,22 @@ void main() {
     expect(server.ofType('hello').single['cred'], 'cred-1');
   });
 
+  test('envia ping parado e reconecta se o computador emudece', () async {
+    await conn.dispose();
+    conn = ServerConnection(
+      store: store,
+      deviceName: 'teste',
+      delay: (_) => const Duration(milliseconds: 50),
+      heartbeat: const Duration(milliseconds: 40),
+    );
+    await online();
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    expect(server.ofType('ping').length, greaterThan(3));
+    expect(server.connections, 1);
+    server.answerPing = false;
+    await until(() => server.connections > 1);
+  });
+
   test('app lifecycle paused unsubscribes metrics and deck', () async {
     await online();
     await conn.subscribe('metrics', hz: 1);

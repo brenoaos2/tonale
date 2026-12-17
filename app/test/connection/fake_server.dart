@@ -15,6 +15,9 @@ class FakeServer {
   Map<String, dynamic>? helloReply;
   int connections = 0;
 
+  /// Falso simula um computador que parou de responder.
+  bool answerPing = true;
+
   int get port => _http.port;
   Stream<Map<String, dynamic>> get messages => _msgs.stream;
 
@@ -36,6 +39,9 @@ class FakeServer {
       final m = jsonDecode(raw as String) as Map<String, dynamic>;
       received.add(m);
       if (!_msgs.isClosed) _msgs.add(m);
+      if (m['t'] == 'ping' && answerPing) {
+        ws.add(jsonEncode({'t': 'pong'}));
+      }
       if (m['t'] == 'hello') {
         ws.add(jsonEncode(helloReply ??
             {'t': 'welcome', 'v': 3, 'host': 'PC-TESTE', 'cred': 'cred-1', 'execAllowed': false}));

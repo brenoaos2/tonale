@@ -3,6 +3,7 @@ package actions
 import (
 	"encoding/binary"
 	"errors"
+	"os"
 	"strings"
 	"unicode/utf16"
 )
@@ -16,7 +17,13 @@ const (
 	lnkFlagRelPath  = 0x08
 	lnkFlagWorkDir  = 0x10
 	lnkFlagArgs     = 0x20
+	lnkFlagIcon     = 0x40
 	lnkFlagUnicode  = 0x80
+	lnkFlagExpand   = 0x200
+
+	// Bloco extra com o destino escrito com variáveis (%windir%\...).
+	lnkEnvBlock     = 0xA0000001
+	lnkEnvBlockSize = 0x314
 )
 
 var errLnk = errors.New("atalho .lnk inválido")
@@ -75,6 +82,9 @@ func parseLnk(data []byte) (lnkInfo, error) {
 		info.Target = readLinkInfo(r)
 	}
 	readStringData(r, flags, &info)
+	if info.Target == "" && flags&lnkFlagExpand != 0 {
+		info.Target = expandWinEnv(readEnvTarget(r), os.LookupEnv)
+	}
 	if r.err != nil || info.Target == "" {
 		return lnkInfo{}, errLnk
 	}
@@ -120,7 +130,7 @@ func cString(b []byte, off int) string {
 
 // readStringData lê os campos de texto na ordem do formato e guarda os argumentos.
 func readStringData(r *lnkReader, flags uint32, info *lnkInfo) {
-	for _, f := range []uint32{lnkFlagName, lnkFlagRelPath, lnkFlagWorkDir, lnkFlagArgs} {
+	for _, f := range []uint32{lnkFlagName, lnkFlagRelPath, lnkFlagWorkDir, lnkFlagArgs, lnkFlagIcon} {
 		if flags&f == 0 {
 			continue
 		}
@@ -142,6 +152,50 @@ func readStringField(r *lnkReader, unicode bool) string {
 		u = append(u, binary.LittleEndian.Uint16(raw[i:]))
 	}
 	return string(utf16.Decode(u))
+}
+
+// readEnvTarget percorre os blocos extras até o do destino com variáveis.
+func readEnvTarget(r *lnkReader) string {
+	for r.err == nil && r.pos+8 <= len(r.b) {
+		size := int(r.u32())
+		if size < 8 {
+			return ""
+		}
+		sig := r.u32()
+		body := r.take(size - 8)
+		if sig == lnkEnvBlock && size == lnkEnvBlockSize && body != nil {
+			return utf16Z(body[260:])
+		}
+	}
+	return ""
+}
+
+func utf16Z(raw []byte) string {
+	var u []uint16
+	for i := 0; i+1 < len(raw); i += 2 {
+		c := binary.LittleEndian.Uint16(raw[i:])
+		if c == 0 {
+			break
+		}
+		u = append(u, c)
+	}
+	return string(utf16.Decode(u))
+}
+
+// expandWinEnv troca %VAR% pelo valor; variável desconhecida invalida o caminho.
+func expandWinEnv(s string, lookup func(string) (string, bool)) string {
+	parts := strings.Split(s, "%")
+	if len(parts)%2 == 0 {
+		return ""
+	}
+	for i := 1; i < len(parts); i += 2 {
+		v, ok := lookup(parts[i])
+		if !ok {
+			return ""
+		}
+		parts[i] = v
+	}
+	return strings.Join(parts, "")
 }
 
 // splitWinArgs separa argumentos de um atalho por espaços respeitando aspas duplas (sem shell).

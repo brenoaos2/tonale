@@ -56,7 +56,7 @@ class DashboardGrid extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final online = ref.watch(connStatusProvider) == ConnState.online;
+    final online = ref.watch(shownConnStatusProvider) == ConnState.online;
     // Fora de linha não se mostram números velhos: tudo vira "indisponível".
     final view = online ? ref.watch(metricsFeedProvider) : const MetricsView();
     return LayoutBuilder(
