@@ -169,7 +169,8 @@ class _TileState extends State<_Tile> {
             border: border,
             borderRadius: BorderRadius.circular(12),
           ),
-          child: IgnorePointer(child: widget.child),
+          // Em edição, o toque é da moldura; fora dela, o widget pode usá-lo.
+          child: IgnorePointer(ignoring: widget.editing, child: widget.child),
         ),
       ),
     );

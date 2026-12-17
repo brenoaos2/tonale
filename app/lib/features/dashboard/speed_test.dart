@@ -108,11 +108,19 @@ class SpeedTestWidget extends ConsumerWidget {
       onTap: ref.read(speedTestProvider.notifier).run,
       child: WidgetCard(
         title: 'Internet',
-        action: Icon(
-          state.running ? Icons.hourglass_top : Icons.refresh,
-          size: kMinFontSize + 6,
-          semanticLabel: state.running ? 'Medindo' : 'Testar agora',
-        ),
+        action: state.running
+            ? const SizedBox.square(
+                dimension: kMinFontSize + 4,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  semanticsLabel: 'Medindo',
+                ),
+              )
+            : const Icon(
+                Icons.refresh,
+                size: kMinFontSize + 6,
+                semanticLabel: 'Testar agora',
+              ),
         child: LayoutBuilder(builder: (_, box) => _body(state, box)),
       ),
     );
@@ -141,15 +149,19 @@ class SpeedTestWidget extends ConsumerWidget {
     return Column(
       children: [
         Expanded(
-          child: SizedBox(
-            width: double.infinity,
-            child: FittedBox(
-              child: Text(
-                wide ? '$down   $up' : '$down\n$up',
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontWeight: FontWeight.w600,
-                  height: 1.1,
+          child: AnimatedOpacity(
+            opacity: state.running ? 0.35 : 1,
+            duration: const Duration(milliseconds: 200),
+            child: SizedBox(
+              width: double.infinity,
+              child: FittedBox(
+                child: Text(
+                  wide ? '$down   $up' : '$down\n$up',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    height: 1.1,
+                  ),
                 ),
               ),
             ),
